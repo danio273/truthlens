@@ -16,9 +16,17 @@ FACTOR_SCHEMA = types.Schema(
             type=types.Type.STRING,
             description="A detailed paragraph explaining the reasoning for the 'status' (in the original text's language)."
         ),
+    },
+    required=["status", "short", "long"]
+)
+
+SOURCE_RELIABILITY_SCHEMA = types.Schema(
+    type=types.Type.OBJECT,
+    properties={
+        **FACTOR_SCHEMA.properties,
         "source_links": types.Schema(
             type=types.Type.ARRAY,
-            description="A list of 0-based index numbers corresponding to the most relevant sources in the CONTEXT FOR VERIFICATION block.",
+            description="0-based indexes of the sources in the CONTEXT FOR VERIFICATION block that support the status. At most 3, empty if none were used.",
             items=types.Schema(type=types.Type.INTEGER)
         ),
     },
@@ -29,7 +37,7 @@ FACTORS_SCHEMA = types.Schema(
     type=types.Type.OBJECT,
     description="Required if 'processable' is true. Contains the analysis of the four key factors.",
     properties={
-        "source_reliability": FACTOR_SCHEMA,
+        "source_reliability": SOURCE_RELIABILITY_SCHEMA,
         "logic_quality": FACTOR_SCHEMA,
         "emotional_pressure": FACTOR_SCHEMA,
         "manipulative_structure": FACTOR_SCHEMA,
@@ -59,5 +67,5 @@ RESPONSE_SCHEMA = types.Schema(
         ),
         "factors": FACTORS_SCHEMA,
     },
-    required=["processable"]
+    required=["summary", "processable"]
 )

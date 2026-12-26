@@ -1,30 +1,49 @@
-import requests
-from typing import List, Dict, Any
-from config import SEARCH_API_KEY, SEARCH_ENGINE_ID
+from typing import Any, Dict, List
+from urllib.parse import urlparse
 
-def get_search_results(query: str) -> tuple[str, List[Dict[str, Any]]]:
-    response = requests.get(
-        "https://www.googleapis.com/customsearch/v1", 
-        params={
-            'key': SEARCH_API_KEY,
-            'cx': SEARCH_ENGINE_ID,
-            'q': query,
-            'num': 5
-        }
+import httpx
+
+from config import TAVILY_API_KEY
+
+MAX_QUERY_LENGTH = 400
+MAX_SNIPPET_LENGTH = 200
+
+
+def search(text: str) -> List[Dict[str, Any]]:
+    response = httpx.post(
+        "https://api.tavily.com/search",
+        headers={"Authorization": f"Bearer {TAVILY_API_KEY}"},
+        json={
+            "query": text[:MAX_QUERY_LENGTH],
+            "search_depth": "basic",
+            "max_results": 5,
+        },
+        timeout=10,
+    )
+    response.raise_for_status()
+    return response.json()["results"]
+
+
+def build_context(results: List[Dict[str, Any]]) -> str:
+    if not results:
+        return "No search results available."
+
+    return "\n\n".join(
+        f"[Source {i} | URL: {item['url']}]\n"
+        f"Title: {item['title']}\n"
+        f"Content: {item['content']}"
+        for i, item in enumerate(results)
     )
 
-    data = response.json()
 
-    original_items = data.get('items')
-    if not original_items:
-        return "No relevant search results found in the external context.", []
+def to_source(item: Dict[str, Any]) -> Dict[str, str]:
+    snippet = " ".join(item["content"].split())
+    if len(snippet) > MAX_SNIPPET_LENGTH:
+        snippet = snippet[:MAX_SNIPPET_LENGTH].rstrip() + "…"
 
-    context_string = ""
-    for i, item in enumerate(original_items): 
-        context_string += (
-            f"[Source {i} | URL: {item['link']}]\n"
-            f"Title: {item.get('title', 'N/A')}\n"
-            f"Snippet: {item.get('snippet', 'N/A')}\n\n"
-        )
-    
-    return context_string.strip(), original_items
+    return {
+        "title": item["title"],
+        "snippet": snippet,
+        "displayLink": urlparse(item["url"]).netloc,
+        "link": item["url"],
+    }

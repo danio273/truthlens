@@ -1,54 +1,67 @@
 import json
+import logging
 from datetime import datetime
 from typing import Dict, Any
 
-from config import client, generation_config
-from search import get_search_results
+import httpx
+from google.genai.errors import APIError
+
+from config import MODELS, client, generation_config
+from search import build_context, search, to_source
+
+logger = logging.getLogger(__name__)
+
+
+def _generate(content: str) -> str:
+    last_error: Exception | None = None
+
+    for model in MODELS:
+        try:
+            response = client.models.generate_content(
+                model=model,
+                contents=[content],
+                config=generation_config
+            )
+        except (APIError, httpx.TimeoutException) as e:
+            if isinstance(e, APIError) and e.code != 429 and e.code < 500:
+                raise
+            logger.warning("%s failed: %s", model, e)
+            last_error = e
+            continue
+
+        if response.text is None:
+            raise ValueError("Empty response from model")
+        return response.text
+
+    raise last_error
+
 
 def fact_check(text: str) -> Dict[str, Any]:
     today = datetime.now().strftime("%B %d, %Y")
 
-    retrieved_context, raw_search_items = get_search_results(text)
+    search_results = search(text)
 
     content = (
-        f"--- DYNAMIC DATA FOR ANALYSIS ---\n"
-        f"CURRENT DATE FOR ANALYSIS: {today}\n"
-        f"CONTEXT FOR VERIFICATION:\n{retrieved_context}\n"
-        f"--- END OF DYNAMIC DATA ---\n\n"
+        f"CURRENT DATE FOR ANALYSIS: {today}\n\n"
+        f"CONTEXT FOR VERIFICATION:\n{build_context(search_results)}\n"
+        f"--- END OF CONTEXT ---\n\n"
         f"TEXT TO ANALYZE:\n"
         f"{text}"
     )
 
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=[content],
-        config=generation_config
-    )
+    result = json.loads(_generate(content))
 
-    if response.text is None:
-        raise ValueError("Empty response from model")
+    if not result["processable"]:
+        result.pop("summary", None)
+        return result
 
-    analysis_result = json.loads(response.text)
+    source_reliability = result["factors"]["source_reliability"]
+    sources = [
+        to_source(search_results[i])
+        for i in dict.fromkeys(source_reliability.pop("source_links"))
+        if 0 <= i < len(search_results)
+    ]
+    if sources:
+        source_reliability["sources"] = sources[:3]
 
-    if 'factors' not in analysis_result:
-        return analysis_result
-    
-    source_indexes = analysis_result['factors']['source_reliability'].get('source_links')
-    
-    if source_indexes:
-        final_sources = []
-        for index in source_indexes:
-            if 0 <= index < len(raw_search_items):
-                item = raw_search_items[index]
-                final_sources.append({
-                    "title": item.get('title'),
-                    "snippet": item.get('snippet'),
-                    "displayLink": item.get('displayLink'),
-                    "link": item.get('link'),
-                })
-        analysis_result['factors']['source_reliability']['sources'] = final_sources
-    
-    for factor_name in analysis_result['factors']:
-        del analysis_result['factors'][factor_name]['source_links']
-    
-    return analysis_result
+    return result
