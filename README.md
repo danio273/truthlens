@@ -166,7 +166,7 @@ W katalogu `/api`:
   ```
   curl -X POST https://api.truthlens.com.pl/ \
   -H "Content-Type: application/json" \
-  -d '{"query": "Przykładowy tekst do analizy."}'
+  -d '{"query": "Bitwa pod Grunwaldem odbyła się w 1410 roku."}'
   ```
 
 API jest w pełni funkcjonalne. Adres: [api.truthlens.com.pl](https://api.truthlens.com.pl/).

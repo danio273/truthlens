@@ -59,7 +59,7 @@ RESPONSE_SCHEMA = types.Schema(
         ),
         "processable": types.Schema(
             type=types.Type.BOOLEAN,
-            description="Indicates whether the text is suitable for fact-checking analysis (true/false)."
+            description="True only if the text itself makes a specific claim about the real world that could be true or false. False for greetings, questions, placeholder text, gibberish and personal feelings."
         ),
         "reason": types.Schema(
             type=types.Type.STRING,
@@ -67,5 +67,6 @@ RESPONSE_SCHEMA = types.Schema(
         ),
         "factors": FACTORS_SCHEMA,
     },
+    property_ordering=["processable", "reason", "summary", "factors"],
     required=["summary", "processable", "reason"]
 )

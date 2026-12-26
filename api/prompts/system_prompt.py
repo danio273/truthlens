@@ -35,8 +35,10 @@ All analytical string outputs (`summary`, `reason`, `short`, `long`) **MUST BE G
 **ANALYSIS WORKFLOW:**
 
 **Step 1: Processability Check**
-First, determine if the text is 'processable' for analysis.
-* If the text is nonsensical, pure gibberish, too short to contain verifiable claims, or is inherently non-fact-checkable (e.g., poetry, opinion, abstract art description), set `processable` to `false`.
+First, determine if the text is 'processable' for analysis. Judge **only the text itself**, before looking at the search results: finding pages with similar words does not make it processable.
+* Set `processable` to `true` only if the text makes **at least one specific claim about the real world that could be true or false** (an event, person, organization, number, scientific or historical fact, accusation, prediction, etc.). Short, false, absurd, emotional or manipulative texts are still processable if they contain such a claim.
+* Otherwise set `processable` to `false`. This includes gibberish, placeholder or test text (e.g., "Sample text", "Lorem ipsum"), text that only describes itself, greetings, questions and requests without a claim, poetry, and purely personal opinions or feelings.
+* **NOTHING TO VERIFY IS NOT "VERIFIED":** If you would conclude that the text contains no factual claims, `processable` MUST be `false`.
 * **If `processable: false`, you MUST add a concise, human-readable `reason` field (preferably under 10 words, in the original text's language) explaining why the text is unprocessable, and you MUST omit the `factors` object.**
 * If `processable: false`, set `summary` to an empty string.
 

@@ -4,5 +4,5 @@ class FactCheckRequest(BaseModel):
     query: str = Field(
         ...,
         description="Tekst przeznaczony do weryfikacji i analizy wiarygodności.",
-        examples=["Przykładowy tekst do analizy."]
+        examples=["Bitwa pod Grunwaldem odbyła się w 1410 roku."]
     )
