@@ -66,17 +66,23 @@ class _BodyState extends State<Body> {
       status = LoadingStatus.loading;
     });
 
-    final result = await factCheck(text);
+    final Map<String, dynamic> result;
 
-    if (result == null) {
-      Snackbar.show("Serwer chwilowo nie odpowiada. Spróbuj za moment!");
-      status = LoadingStatus.error;
+    try {
+      result = await factCheck(text);
+    } on FactCheckException catch (e) {
+      if (!mounted) return;
+
+      Snackbar.show(e.message);
+      setState(() => status = LoadingStatus.error);
       return;
     }
 
+    if (!mounted) return;
+
     if (!result["processable"]) {
       Snackbar.show(result["reason"]);
-      status = LoadingStatus.error;
+      setState(() => status = LoadingStatus.error);
       return;
     }
 

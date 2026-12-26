@@ -55,14 +55,20 @@ class _CheckScreenState extends State<CheckScreen> {
       status = Status.loading;
     });
 
-    final result = await factCheck(text);
+    final Map<String, dynamic> result;
 
-    if (result == null) {
-      showError("Serwer chwilowo nie odpowiada. Spróbuj za moment!");
+    try {
+      result = await factCheck(text);
+    } on FactCheckException catch (e) {
+      if (!mounted) return;
+
+      showError(e.message);
       setState(() => status = Status.error);
       _clear();
       return;
     }
+
+    if (!mounted) return;
 
     if (!result["processable"]) {
       showError(result["reason"]);

@@ -67,5 +67,5 @@ RESPONSE_SCHEMA = types.Schema(
         ),
         "factors": FACTORS_SCHEMA,
     },
-    required=["summary", "processable"]
+    required=["summary", "processable", "reason"]
 )

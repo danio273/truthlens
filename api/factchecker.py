@@ -7,6 +7,7 @@ import httpx
 from google.genai.errors import APIError
 
 from config import MODELS, client, generation_config
+from errors import LimitExceededError, ModelUnavailableError
 from search import build_context, search, to_source
 
 logger = logging.getLogger(__name__)
@@ -33,7 +34,9 @@ def _generate(content: str) -> str:
             raise ValueError("Empty response from model")
         return response.text
 
-    raise last_error
+    if isinstance(last_error, APIError) and last_error.code == 429:
+        raise LimitExceededError() from last_error
+    raise ModelUnavailableError() from last_error
 
 
 def fact_check(text: str) -> Dict[str, Any]:
@@ -54,6 +57,8 @@ def fact_check(text: str) -> Dict[str, Any]:
     if not result["processable"]:
         result.pop("summary", None)
         return result
+
+    result.pop("reason", None)
 
     source_reliability = result["factors"]["source_reliability"]
     sources = [

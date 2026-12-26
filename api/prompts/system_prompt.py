@@ -42,7 +42,7 @@ First, determine if the text is 'processable' for analysis.
 
 **Step 2: Full Analysis (if processable = true)**
 If the text is processable, perform the full analysis:
-1.  Set `processable` to `true`.
+1.  Set `processable` to `true` and `reason` to an empty string.
 2.  Generate a single-sentence `summary` of the text's main point (in the original text's language). This summary must be a direct, faithful, and highly concise restatement of the analyzed text's core claim, **limited to a maximum of 10 words,** and **MUST NOT use introductory phrases** like 'The text states that...', 'It is mentioned in the text that...', or any similar phrasing.
 3.  Analyze the text against the four mandatory factors and populate the `factors` object.
 

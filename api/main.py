@@ -1,7 +1,12 @@
+import logging
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from errors import FactCheckError
 from models import FactCheckRequest
 from factchecker import fact_check
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="TruthLens API",
@@ -21,13 +26,22 @@ app.add_middleware(
     summary="Analiza i weryfikacja tekstu",
     description="Przesyła tekst do analizy przez model AI w celu oceny wiarygodności, logiki oraz wykrycia ewentualnych manipulacji.",
     response_description="Szczegółowy raport w formacie JSON zawierający wyniki analizy czynnikowej.",
+    responses={
+        429: {"description": "Wyczerpany limit zapytań."},
+        500: {"description": "Błąd wewnętrzny."},
+        503: {"description": "Model AI lub wyszukiwarka są niedostępne."},
+    },
     tags=["Analiza"]
 )
-async def factcheck(req: FactCheckRequest):
+def factcheck(req: FactCheckRequest):
     try:
         return fact_check(req.query)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except FactCheckError as e:
+        logger.warning("Fact check failed: %s", e.code)
+        raise HTTPException(status_code=e.status_code, detail=e.code)
+    except Exception:
+        logger.exception("Fact check failed")
+        raise HTTPException(status_code=500, detail="internal_error")
 
 @app.get(
     "/health",

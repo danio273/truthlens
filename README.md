@@ -130,6 +130,14 @@ Interaktywna dokumentacja API jest dostępna pod adresami:
     }
     ```
     Pole `sources` jest dostępne tylko dla `source_reliability` i zawiera do 3 zasobów.
+- **Błędy**: Pole `detail` zawiera kod błędu:
+
+  | Status | `detail` | Znaczenie |
+  |---|---|---|
+  | 429 | `limit_exceeded` | Wyczerpany limit Gemini lub Tavily |
+  | 503 | `model_unavailable` | Modele AI są przeciążone lub nie odpowiadają |
+  | 503 | `search_unavailable` | Wyszukiwarka nie działa |
+  | 500 | `internal_error` | Inny błąd serwera |
 
 ### Technologie
 - Python 3.13.0.
