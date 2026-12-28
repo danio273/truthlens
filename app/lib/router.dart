@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'widgets/root_scaffold.dart';
@@ -9,9 +9,15 @@ import 'screens/educate_screen.dart' show EducateScreen;
 import 'screens/forum_screen.dart' show ForumScreen;
 import 'screens/extension_screen.dart' show ExtensionScreen;
 
-GoRoute _route(String path, Widget screen) => GoRoute(
+GoRoute _route(String path, String title, Widget screen) => GoRoute(
       path: path,
-      pageBuilder: (context, state) => NoTransitionPage(child: screen),
+      pageBuilder: (context, state) => NoTransitionPage(
+        child: Title(
+          title: title,
+          color: Theme.of(context).colorScheme.primaryContainer,
+          child: screen,
+        ),
+      ),
     );
 
 final GoRouter router = GoRouter(
@@ -21,11 +27,12 @@ final GoRouter router = GoRouter(
         child: RootScaffold(location: state.uri.path, child: child),
       ),
       routes: [
-        _route('/', const HomeScreen()),
-        _route('/check', const CheckScreen()),
-        _route('/educate', const EducateScreen()),
-        _route('/forum', const ForumScreen()),
-        _route('/extension', const ExtensionScreen()),
+        _route('/', 'TruthLens', const HomeScreen()),
+        _route('/check', 'Sprawdź tekst – TruthLens', const CheckScreen()),
+        _route('/educate', 'Ucz się – TruthLens', const EducateScreen()),
+        _route('/forum', 'Społeczność – TruthLens', const ForumScreen()),
+        _route(
+            '/extension', 'Rozszerzenie – TruthLens', const ExtensionScreen()),
       ],
     ),
   ],

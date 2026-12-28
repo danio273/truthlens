@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../utils/open_url.dart';
 import '../widgets/page_layout.dart';
+import '../widgets/page_semantics.dart';
 import '../widgets/step_item.dart';
 
 const _extensionUrl =
@@ -126,8 +127,9 @@ class ExtensionScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        Heading(
           'Rozszerzenie TruthLens',
+          level: 1,
           style: (isMobile
                   ? theme.textTheme.displaySmall
                   : theme.textTheme.displayMedium)
@@ -161,7 +163,7 @@ class ExtensionScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 20,
         children: [
-          Text('Jak to działa', style: theme.textTheme.headlineSmall),
+          Heading('Jak to działa', style: theme.textTheme.headlineSmall),
           for (final item in _howItWorks)
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,7 +189,7 @@ class ExtensionScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: theme.textTheme.headlineSmall),
+        Heading(title, style: theme.textTheme.headlineSmall),
         const SizedBox(height: 8),
         Text(
           lead,

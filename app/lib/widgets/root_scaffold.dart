@@ -5,6 +5,7 @@ import '../theme.dart';
 import '../utils/open_url.dart';
 import 'github_icon.dart';
 import 'new_post_button.dart';
+import 'page_semantics.dart';
 
 typedef _Destination = ({String route, String label, IconData icon});
 
@@ -71,17 +72,20 @@ class _TopBar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(
                 children: [
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      foregroundColor: cs.onPrimaryContainer,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                    ),
-                    onPressed: () => context.go('/'),
-                    child: Text(
-                      'TruthLens',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: cs.onPrimaryContainer,
-                        fontWeight: FontWeight.w700,
+                  PageLink(
+                    route: '/',
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: cs.onPrimaryContainer,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      onPressed: () => context.go('/'),
+                      child: Text(
+                        'TruthLens',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: cs.onPrimaryContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
@@ -124,15 +128,18 @@ class _NavButton extends StatelessWidget {
 
     return Semantics(
       selected: selected,
-      child: TextButton(
-        style: TextButton.styleFrom(
-          foregroundColor: selected ? cs.onSurface : cs.onPrimaryContainer,
-          backgroundColor: selected ? cs.surface : null,
-          minimumSize: const Size(48, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: PageLink(
+        route: item.route,
+        child: TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: selected ? cs.onSurface : cs.onPrimaryContainer,
+            backgroundColor: selected ? cs.surface : null,
+            minimumSize: const Size(48, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+          ),
+          onPressed: () => context.go(item.route),
+          child: Text(item.label),
         ),
-        onPressed: () => context.go(item.route),
-        child: Text(item.label),
       ),
     );
   }

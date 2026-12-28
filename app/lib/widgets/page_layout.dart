@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'page_semantics.dart';
 
 class ContentWidth extends StatelessWidget {
   final double maxWidth;
@@ -59,7 +60,7 @@ class ToolPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: theme.textTheme.headlineMedium),
+            Heading(title, level: 1, style: theme.textTheme.headlineMedium),
             const SizedBox(height: 8),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),

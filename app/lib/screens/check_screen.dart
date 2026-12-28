@@ -7,6 +7,7 @@ import '../services/api_service.dart';
 import '../theme.dart';
 import '../widgets/checks_widget.dart';
 import '../widgets/page_layout.dart';
+import '../widgets/page_semantics.dart';
 
 enum Status { empty, loading, success, error }
 
@@ -150,13 +151,16 @@ class _CheckScreenState extends State<CheckScreen> {
                       : null,
                 ),
                 if (MediaQuery.sizeOf(context).width >= mobileBreakpoint)
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(64, 48),
+                  PageLink(
+                    route: '/extension',
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(64, 48),
+                      ),
+                      icon: const Icon(Icons.extension_outlined),
+                      label: const Text('Pobierz rozszerzenie'),
+                      onPressed: () => context.go('/extension'),
                     ),
-                    icon: const Icon(Icons.extension_outlined),
-                    label: const Text('Pobierz rozszerzenie'),
-                    onPressed: () => context.go('/extension'),
                   ),
               ],
             );
