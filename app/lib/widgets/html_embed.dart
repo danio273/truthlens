@@ -147,19 +147,31 @@ class TwitterEmbed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final theme = cs.brightness.name;
+
     return HtmlEmbed(
-      key: ValueKey(url),
+      key: ValueKey('$url $theme'),
       html: """
 <!DOCTYPE html>
 <html>
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+      html { overflow: hidden; }
+      blockquote.twitter-tweet {
+        margin: 10px 0;
+        padding: 20px;
+        border-radius: 12px;
+        background: ${_css(cs.surfaceContainerLow)};
+        font: 14px Roboto, system-ui, sans-serif;
+      }
+      blockquote.twitter-tweet a { color: ${_css(cs.primary)}; }
+    </style>
   </head>
   <body>
-    <blockquote class="twitter-tweet">
-      <p lang="pl" dir="ltr">Ukraińcy w Polsce chcą mieć coraz większy wpływ...</p>
-      — Sławomir Mentzen 
-      <a href="$url">Tweet</a>
+    <blockquote class="twitter-tweet" data-lang="pl" data-dnt="true" data-theme="$theme">
+      <a href="$url">Wczytywanie wpisu z platformy X…</a>
     </blockquote>
     <script async src="https://platform.twitter.com/widgets.js"></script>
   </body>
@@ -169,5 +181,10 @@ class TwitterEmbed extends StatelessWidget {
       autoHeight: true,
       ignorePointer: true,
     );
+  }
+
+  static String _css(Color color) {
+    final rgb = color.toARGB32() & 0xffffff;
+    return '#${rgb.toRadixString(16).padLeft(6, '0')}';
   }
 }

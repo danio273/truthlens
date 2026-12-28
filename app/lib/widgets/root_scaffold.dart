@@ -1,104 +1,111 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../models/navigation_item.dart';
+import '../theme.dart';
+import '../utils/open_url.dart';
+import 'github_icon.dart';
+import 'new_post_button.dart';
+
+typedef _Destination = ({String route, String label, IconData icon});
+
+const List<_Destination> _destinations = [
+  (route: '/check', label: 'Sprawdź tekst', icon: Icons.fact_check_outlined),
+  (route: '/educate', label: 'Ucz się', icon: Icons.school_outlined),
+  (route: '/forum', label: 'Społeczność', icon: Icons.people_outline),
+];
+
+const _Destination _home =
+    (route: '/', label: 'Start', icon: Icons.home_outlined);
+
+const _Destination _extension = (
+  route: '/extension',
+  label: 'Rozszerzenie',
+  icon: Icons.extension_outlined,
+);
 
 class RootScaffold extends StatelessWidget {
+  final String location;
   final Widget child;
-  const RootScaffold({super.key, required this.child});
+
+  const RootScaffold({super.key, required this.location, required this.child});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isMobile = MediaQuery.of(context).size.width < 650;
-
-    final navItems = [
-      NavigationItem(label: 'Sprawdź tekst', route: '/check'),
-      NavigationItem(label: 'Ucz się', route: '/educate'),
-      NavigationItem(label: 'Społeczność', route: '/forum'),
-    ];
+    final isMobile = MediaQuery.sizeOf(context).width < mobileBreakpoint;
 
     return Scaffold(
-      drawer: isMobile ? _MobileDrawer(navItems: navItems) : null,
-      appBar: AppBar(
-        backgroundColor: theme.colorScheme.primaryContainer,
-        elevation: 2,
-        shadowColor: Colors.black.withValues(alpha: 0.07),
-        title: Row(
-          children: [
-            TextButton(
-              child: Text(
-                'TruthLens',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  color: theme.colorScheme.onPrimaryContainer,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              onPressed: () => context.go('/'),
+      appBar: isMobile && location == _home.route
+          ? null
+          : PreferredSize(
+              preferredSize: const Size.fromHeight(64),
+              child: _TopBar(location: location, isMobile: isMobile),
             ),
-            const SizedBox(width: 24),
-            if (!isMobile)
-              Row(
-                children: [
-                  for (final item in navItems)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 16),
-                      child: _NavButton(item: item),
-                    ),
-                ],
-              ),
-          ],
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-        child: Center(child: child),
-      ),
+      body: child,
+      floatingActionButton: isMobile && location == '/forum'
+          ? const NewPostButton(floating: true)
+          : const SizedBox.shrink(),
+      bottomNavigationBar: isMobile ? _BottomBar(location: location) : null,
     );
   }
 }
 
-class _MobileDrawer extends StatelessWidget {
-  final List<NavigationItem> navItems;
-  const _MobileDrawer({required this.navItems});
+class _TopBar extends StatelessWidget {
+  final String location;
+  final bool isMobile;
+
+  const _TopBar({required this.location, required this.isMobile});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
 
-    return Drawer(
+    return Material(
+      color: cs.primaryContainer,
       child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Text(
-                'TruthLens',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            const Divider(),
-            Expanded(
-              child: ListView(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: contentWidth + 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
                 children: [
-                  for (final item in navItems)
-                    ListTile(
-                      title: Text(
-                        item.label,
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                      onTap: () {
-                        Navigator.pop(context);
-                        context.go(item.route);
-                      },
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: cs.onPrimaryContainer,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                     ),
+                    onPressed: () => context.go('/'),
+                    child: Text(
+                      'TruthLens',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: cs.onPrimaryContainer,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  if (isMobile)
+                    IconButton(
+                      tooltip: 'Repozytorium GitHub',
+                      color: cs.onPrimaryContainer,
+                      icon: const GitHubIcon(),
+                      onPressed: () => openUrl(repoUrl),
+                    )
+                  else
+                    for (final item in [..._destinations, _extension])
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: _NavButton(
+                          item: item,
+                          selected: location == item.route,
+                        ),
+                      ),
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -106,20 +113,49 @@ class _MobileDrawer extends StatelessWidget {
 }
 
 class _NavButton extends StatelessWidget {
-  final NavigationItem item;
-  const _NavButton({required this.item});
+  final _Destination item;
+  final bool selected;
+
+  const _NavButton({required this.item, required this.selected});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return TextButton(
-      onPressed: () => context.go(item.route),
-      child: Text(
-        item.label,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: theme.colorScheme.onPrimaryContainer,
+    final cs = Theme.of(context).colorScheme;
+
+    return Semantics(
+      selected: selected,
+      child: TextButton(
+        style: TextButton.styleFrom(
+          foregroundColor: selected ? cs.onSurface : cs.onPrimaryContainer,
+          backgroundColor: selected ? cs.surface : null,
+          minimumSize: const Size(48, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
         ),
+        onPressed: () => context.go(item.route),
+        child: Text(item.label),
       ),
+    );
+  }
+}
+
+class _BottomBar extends StatelessWidget {
+  final String location;
+
+  const _BottomBar({required this.location});
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [_home, ..._destinations];
+    final index = items.indexWhere((item) => item.route == location);
+
+    return NavigationBar(
+      selectedIndex: index < 0 ? 0 : index,
+      indicatorColor: index < 0 ? Colors.transparent : null,
+      onDestinationSelected: (i) => context.go(items[i].route),
+      destinations: [
+        for (final item in items)
+          NavigationDestination(icon: Icon(item.icon), label: item.label),
+      ],
     );
   }
 }

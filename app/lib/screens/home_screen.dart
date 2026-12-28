@@ -1,194 +1,218 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../widgets/step_item.dart';
-
-import '../models/navigation_item.dart';
-import '../widgets/bottom_navigation.dart';
-
+import '../theme.dart';
 import '../utils/open_url.dart';
+import '../widgets/example_analysis.dart';
+import '../widgets/github_icon.dart';
+import '../widgets/page_layout.dart';
+
+const _apiDocsUrl = "https://api.truthlens.com.pl/docs";
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  final repoUrl = "https://github.com/danio273/truthlens";
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final isMobile = MediaQuery.sizeOf(context).width < mobileBreakpoint;
+    final double sectionSpace = isMobile ? 48 : 80;
 
-    return Scaffold(
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 60, horizontal: 24),
-              color: theme.colorScheme.primaryContainer,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'TruthLens – Twoje narzędzie do analizy tekstów',
-                    style: theme.textTheme.displaySmall?.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Sprawdzaj, ucz się, dziel się faktami',
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Wrap(
-                    spacing: 16,
-                    runSpacing: 8,
-                    children: [
-                      ElevatedButton(
-                        onPressed: () {
-                          context.go('/check');
-                        },
-                        child: const Text('Sprawdź teraz'),
-                      ),
-                      ElevatedButton(
-                        onPressed: () {
-                          context.go('/educate');
-                        },
-                        child: const Text('Ucz się'),
-                      ),
-                      ElevatedButton(
-                        onPressed: () {
-                          context.go('/forum');
-                        },
-                        child: const Text('Społeczność'),
-                      ),
-                      FilledButton(
-                        onPressed: () {
-                          context.go('/extension');
-                        },
-                        child: const Text('Rozszerzenie'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 40),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'O projekcie',
-                    style: theme.textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'TruthLens analizuje teksty pod kątem wiarygodności źródła, logiki, presji emocjonalnej i struktury manipulacyjnej. '
-                    'Uczy rozpoznawać fake newsy i pozwala dzielić się wiedzą w społeczności.',
-                    style: theme.textTheme.bodyLarge,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 40),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Funkcje',
-                    style: theme.textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 16,
-                    runSpacing: 16,
-                    children: [
-                      _FeatureCard(
-                        title: 'Rozszerzenie',
-                        description:
-                            'Analizuj teksty bezpośrednio w przeglądarce.',
-                        icon: Icons.analytics,
-                      ),
-                      _FeatureCard(
-                        title: 'Ucz się',
-                        description:
-                            'Rozpoznawaj fake newsy za pomocą flashcards.',
-                        icon: Icons.school,
-                      ),
-                      _FeatureCard(
-                        title: 'Społeczność',
-                        description:
-                            'Dziel się odkryciami, dyskutuj i weryfikuj wpisy.',
-                        icon: Icons.people,
-                      ),
-                      _FeatureCard(
-                        title: 'API dla developerów',
-                        description:
-                            'Samodzielne API gotowe do integracji w każdej aplikacji.',
-                        icon: Icons.api,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 40),
-            Container(
-              color: theme.colorScheme.surfaceContainerHigh,
-              padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Jak to działa',
-                    style: theme.textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 16),
-                  StepItem(
-                    number: 1,
-                    text: 'Zainstaluj rozszerzenie przeglądarki',
-                  ),
-                  StepItem(
-                    number: 2,
-                    text: 'Zaznacz tekst na stronie',
-                  ),
-                  StepItem(
-                    number: 3,
-                    text: 'Kliknij ikonę → zobacz analizę',
-                  ),
-                  StepItem(
-                    number: 4,
-                    text: 'Ucz się na flashcards / dziel się w forum',
-                  ),
-                ],
-              ),
-            ),
-            BottomNavigation(
-              items: [
-                NavigationItem(
-                  route: '/extension',
-                  label: 'Zainstaluj roszerzenie teraz',
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ColoredBox(
+            color: cs.primaryContainer,
+            child: SafeArea(
+              bottom: false,
+              child: ContentWidth(
+                vertical: isMobile ? 40 : 64,
+                child: TwoColumns(
+                  gap: isMobile ? 32 : 56,
+                  alignment: CrossAxisAlignment.center,
+                  first: _intro(context, isMobile),
+                  second: const ExampleAnalysis(),
                 ),
-                NavigationItem(
-                  route: '/',
-                  label: 'Repozytorium GitHub',
+              ),
+            ),
+          ),
+          ContentWidth(
+            vertical: sectionSpace,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Funkcje', style: theme.textTheme.headlineMedium),
+                const SizedBox(height: 24),
+                const _FeatureGrid(),
+              ],
+            ),
+          ),
+          if (isMobile)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 40),
+              child: Center(
+                child: FilledButton.tonalIcon(
+                  icon: const GitHubIcon(),
+                  label: const Text('Repozytorium GitHub'),
                   onPressed: () => openUrl(repoUrl),
                 ),
-              ],
+              ),
+            )
+          else
+            ColoredBox(
+              color: cs.surfaceContainerHigh,
+              child: ContentWidth(
+                vertical: 16,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('TruthLens', style: theme.textTheme.titleMedium),
+                    TextButton.icon(
+                      icon: const GitHubIcon(),
+                      label: const Text('Repozytorium GitHub'),
+                      onPressed: () => openUrl(repoUrl),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _intro(BuildContext context, bool isMobile) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onPrimaryContainer;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (isMobile) ...[
+          Text(
+            'TruthLens',
+            style: theme.textTheme.displayMedium
+                ?.copyWith(color: color, fontSize: 56, letterSpacing: -2),
+          ),
+          const SizedBox(height: 12),
+        ],
+        Text(
+          'Twoje narzędzie do analizy tekstów',
+          style: (isMobile
+                  ? theme.textTheme.headlineSmall
+                  : theme.textTheme.displayMedium)
+              ?.copyWith(color: color),
+        ),
+        SizedBox(height: isMobile ? 8 : 16),
+        Text(
+          'Sprawdzaj, ucz się, dziel się faktami',
+          style: (isMobile
+                  ? theme.textTheme.bodyLarge
+                  : theme.textTheme.titleLarge)
+              ?.copyWith(color: color),
+        ),
+        SizedBox(height: isMobile ? 24 : 32),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            FilledButton.icon(
+              icon: const Icon(Icons.fact_check_outlined),
+              label: const Text('Sprawdź tekst'),
+              onPressed: () => context.go('/check'),
+            ),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: color,
+                side: BorderSide(color: color.withValues(alpha: 0.5)),
+              ),
+              onPressed: () => context.go('/educate'),
+              child: const Text('Ucz się'),
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+class _FeatureGrid extends StatelessWidget {
+  const _FeatureGrid();
+
+  @override
+  Widget build(BuildContext context) {
+    final features = [
+      (
+        title: 'Rozszerzenie',
+        description: 'Analizuj teksty bezpośrednio w przeglądarce.',
+        icon: Icons.extension_outlined,
+        onTap: () => context.go('/extension'),
       ),
+      (
+        title: 'Ucz się',
+        description: 'Rozpoznawaj fake newsy za pomocą fiszek.',
+        icon: Icons.school_outlined,
+        onTap: () => context.go('/educate'),
+      ),
+      (
+        title: 'Społeczność',
+        description: 'Dziel się odkryciami, dyskutuj i weryfikuj wpisy.',
+        icon: Icons.people_outline,
+        onTap: () => context.go('/forum'),
+      ),
+      (
+        title: 'API dla developerów',
+        description: 'Samodzielne API gotowe do integracji w każdej aplikacji.',
+        icon: Icons.api,
+        onTap: () => openUrl(_apiDocsUrl),
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth < 640 ? 1 : 2;
+        final rows = features.length ~/ columns;
+
+        Radius corner(bool outer) => Radius.circular(outer ? 28 : 4);
+
+        Widget cell(int row, int column) {
+          final feature = features[row * columns + column];
+          final top = row == 0, bottom = row == rows - 1;
+          final left = column == 0, right = column == columns - 1;
+
+          return _FeatureCard(
+            title: feature.title,
+            description: feature.description,
+            icon: feature.icon,
+            onTap: feature.onTap,
+            borderRadius: BorderRadius.only(
+              topLeft: corner(top && left),
+              topRight: corner(top && right),
+              bottomLeft: corner(bottom && left),
+              bottomRight: corner(bottom && right),
+            ),
+          );
+        }
+
+        return Column(
+          spacing: 4,
+          children: [
+            for (var row = 0; row < rows; row++)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 4,
+                  children: [
+                    for (var column = 0; column < columns; column++)
+                      Expanded(child: cell(row, column)),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -197,43 +221,59 @@ class _FeatureCard extends StatelessWidget {
   final String title;
   final String description;
   final IconData icon;
+  final VoidCallback onTap;
+  final BorderRadius borderRadius;
 
   const _FeatureCard({
     required this.title,
     required this.description,
     required this.icon,
+    required this.onTap,
+    required this.borderRadius,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final color = theme.colorScheme.onSecondaryContainer;
 
-    return Container(
-      width: 280,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, size: 48, color: theme.colorScheme.onSecondaryContainer),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.onSecondaryContainer,
-            ),
+    return Material(
+      color: theme.colorScheme.secondaryContainer,
+      borderRadius: borderRadius,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 32, color: color),
+              const SizedBox(width: 20),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: color,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      description,
+                      style: theme.textTheme.bodyLarge?.copyWith(color: color),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Icon(Icons.arrow_forward, size: 20, color: color),
+            ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            description,
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(color: theme.colorScheme.onSecondaryContainer),
-            textAlign: TextAlign.center,
-          ),
-        ],
+        ),
       ),
     );
   }

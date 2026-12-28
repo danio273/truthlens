@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:skeletonizer/skeletonizer.dart';
 import 'package:go_router/go_router.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '../models/check.dart' show Check;
-import '../widgets/checks_widget.dart';
 import '../services/api_service.dart';
+import '../theme.dart';
+import '../widgets/checks_widget.dart';
+import '../widgets/page_layout.dart';
 
 enum Status { empty, loading, success, error }
 
@@ -19,61 +21,50 @@ class _CheckScreenState extends State<CheckScreen> {
   final textEditingController = TextEditingController();
 
   List<Check>? checks;
+  String? error;
   Status status = Status.empty;
+
+  int _request = 0;
+  String _checkedText = '';
 
   @override
   void dispose() {
-    super.dispose();
     textEditingController.dispose();
+    super.dispose();
   }
 
-  void showError(String error) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text("Problem z analizą"),
-        content: Text(error),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text("Zamknij"))
-        ],
-      ),
-    );
+  void _showError(String message) {
+    setState(() {
+      error = message;
+      status = Status.error;
+    });
   }
 
   void _checkText() async {
-    final text = textEditingController.text;
+    final text = textEditingController.text.trim();
 
     if (text.isEmpty) {
       return;
     }
 
-    _clear();
+    _reset();
+    _checkedText = text;
+    setState(() => status = Status.loading);
 
-    setState(() {
-      status = Status.loading;
-    });
-
+    final request = _request;
     final Map<String, dynamic> result;
 
     try {
       result = await factCheck(text);
     } on FactCheckException catch (e) {
-      if (!mounted) return;
-
-      showError(e.message);
-      setState(() => status = Status.error);
-      _clear();
+      if (mounted && request == _request) _showError(e.message);
       return;
     }
 
-    if (!mounted) return;
+    if (!mounted || request != _request) return;
 
     if (!result["processable"]) {
-      showError(result["reason"]);
-      setState(() => status = Status.error);
-      _clear();
+      _showError(result["reason"]);
       return;
     }
 
@@ -83,116 +74,104 @@ class _CheckScreenState extends State<CheckScreen> {
     });
   }
 
-  void _clear() {
+  void _reset() {
     setState(() {
+      _request++;
       checks = null;
+      error = null;
       status = Status.empty;
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    return ToolPage(
+      title: 'Sprawdź tekst',
+      lead:
+          'Wklej dowolny tekst i zobacz, jak wiarygodny jest jego przekaz w czterech kategoriach.',
+      child: TwoColumns(first: _input(), second: _results()),
+    );
+  }
+
+  Widget _input() {
     final theme = Theme.of(context);
-    final wideScreen = MediaQuery.of(context).size.width > 1100;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text("Sprawdź tekst", style: theme.textTheme.titleLarge),
-        const SizedBox(height: 8),
-        Text(
-          'Wklej dowolny tekst i zobacz, jak wiarygodny jest jego przekaz w czterech kategoriach.',
-          style: theme.textTheme.bodyLarge,
-        ),
-        const SizedBox(height: 10),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              alignment: WrapAlignment.start,
-              children: [
-                SizedBox(
-                    width: wideScreen ? 500 : 550,
-                    child: _buildTextInput(wideScreen, theme)),
-                SizedBox(width: 550, child: _buildResultsArea(wideScreen)),
-              ],
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Column _buildTextInput(bool wideScreen, ThemeData theme) {
-    final mainAxisAlignment =
-        !wideScreen ? MainAxisAlignment.spaceBetween : MainAxisAlignment.start;
-
-    return Column(
-      children: [
         TextField(
           controller: textEditingController,
-          onChanged: (_) {
-            setState(() {});
-          },
           decoration: InputDecoration(
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(
-                color: theme.colorScheme.primary,
-                width: 2,
+            hintText: 'Wklej artykuł, wpis lub wiadomość',
+            error: error == null ? null : const SizedBox.shrink(),
+          ),
+          minLines: 9,
+          maxLines: 18,
+          onChanged: (value) {
+            if (error != null && value.trim() != _checkedText) _reset();
+          },
+        ),
+        if (error != null) ...[
+          const SizedBox(height: 8),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              error!,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.error,
               ),
             ),
           ),
-          minLines: wideScreen ? 12 : 5,
-          maxLines: wideScreen ? 30 : 12,
+        ],
+        const SizedBox(height: 16),
+        ValueListenableBuilder(
+          valueListenable: textEditingController,
+          builder: (context, value, _) {
+            final loading = status == Status.loading;
+            final hasText = value.text.trim().isNotEmpty;
+
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                FilledButton.icon(
+                  icon: const Icon(Icons.send),
+                  label: Text(loading ? 'Analizuję…' : 'Sprawdź'),
+                  onPressed: hasText && !loading ? _checkText : null,
+                ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.clear),
+                  label: const Text('Wyczyść'),
+                  onPressed: value.text.isNotEmpty || status != Status.empty
+                      ? () {
+                          textEditingController.clear();
+                          _reset();
+                        }
+                      : null,
+                ),
+                if (MediaQuery.sizeOf(context).width >= mobileBreakpoint)
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(64, 48),
+                    ),
+                    icon: const Icon(Icons.extension_outlined),
+                    label: const Text('Pobierz rozszerzenie'),
+                    onPressed: () => context.go('/extension'),
+                  ),
+              ],
+            );
+          },
         ),
-        const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: mainAxisAlignment,
-          children: [
-            FilledButton.icon(
-              icon: Icon(Icons.send),
-              label: Text("Sprawdź"),
-              onPressed: () => _checkText(),
-            ),
-            const SizedBox(width: 10),
-            OutlinedButton.icon(
-              icon: Icon(Icons.clear),
-              label: Text("Wyczyść"),
-              onPressed: () {
-                setState(() {
-                  textEditingController.clear();
-                });
-                _clear();
-              },
-            ),
-            if (wideScreen) ...[
-              const SizedBox(width: 10),
-              OutlinedButton.icon(
-                icon: Icon(Icons.download),
-                label: Text("Pobierz rozszerzenie"),
-                onPressed: () => context.go("/extension"),
-              ),
-            ]
-          ],
-        )
       ],
     );
   }
 
-  Padding _buildResultsArea(bool wideScreen) {
-    final padding = wideScreen
-        ? EdgeInsets.only(left: 15)
-        : const EdgeInsets.only(top: 20.0);
-
-    return Padding(
-      padding: padding,
-      child: Skeletonizer(
-        enabled: status == Status.loading,
-        child: ChecksWidget(checks: checks),
+  Widget _results() {
+    return Skeletonizer(
+      enabled: status == Status.loading,
+      child: ChecksWidget(
+        key: ValueKey(_request),
+        checks: checks,
       ),
     );
   }

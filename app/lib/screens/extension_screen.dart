@@ -1,12 +1,74 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
+import '../theme.dart';
+import '../utils/open_url.dart';
+import '../widgets/page_layout.dart';
 import '../widgets/step_item.dart';
 
-import '../models/navigation_item.dart';
-import '../widgets/bottom_navigation.dart';
+const _extensionUrl =
+    "https://github.com/danio273/truthlens/releases/latest/download/truthlens-extension.zip";
 
-import '../utils/open_url.dart';
+const _howItWorks = [
+  (
+    icon: Icons.bolt_outlined,
+    text:
+        'Lokalne AI automatycznie wykrywa i podświetla manipulacje na przeglądanej stronie w czasie rzeczywistym.',
+  ),
+  (
+    icon: Icons.ads_click,
+    text:
+        'Zaznacz tekst na dowolnej stronie internetowej i kliknij ikonę rozszerzenia.',
+  ),
+  (
+    icon: Icons.cloud_outlined,
+    text:
+        'Zobacz pełną analizę z chmury: wiarygodność źródła, logika, presja emocjonalna oraz struktura manipulacyjna.',
+  ),
+  (
+    icon: Icons.school_outlined,
+    text: 'Ucz się na fiszkach lub dziel się analizami w społeczności.',
+  ),
+];
+
+const List<({String text, String? copyText})> _installSteps = [
+  (text: 'Pobierz plik .zip na swój komputer.', copyText: null),
+  (text: 'Rozpakuj plik .zip w wybranej lokalizacji.', copyText: null),
+  (
+    text:
+        'Otwórz Chrome, kliknij trzy kropki > Rozszerzenia > Zarządzaj rozszerzeniami. Możesz też wkleić w pasku adresu:',
+    copyText: 'chrome://extensions/',
+  ),
+  (
+    text: 'Włącz tryb deweloperski (Developer mode) w prawym górnym rogu.',
+    copyText: null,
+  ),
+  (
+    text:
+        'Kliknij "Load unpacked" i wskaż folder rozszerzenia, który rozpakowałeś z .zip.',
+    copyText: null,
+  ),
+  (
+    text: 'Rozszerzenie powinno pojawić się w pasku narzędzi przeglądarki.',
+    copyText: null,
+  ),
+];
+
+const List<({String text, String? copyText})> _localAiSteps = [
+  (
+    text: 'Otwórz Chrome i przejdź do flag konfiguracji:',
+    copyText: 'chrome://flags',
+  ),
+  (
+    text: 'Wyszukaj "Prompt API for Gemini Nano" i ustaw na Enabled.',
+    copyText: null,
+  ),
+  (
+    text:
+        'Wyszukaj "Enables optimization guide on device" i ustaw na Enabled BypassPrefRequirement.',
+    copyText: null,
+  ),
+  (text: 'Uruchom ponownie przeglądarkę Chrome.', copyText: null),
+];
 
 class ExtensionScreen extends StatelessWidget {
   const ExtensionScreen({super.key});
@@ -14,186 +76,127 @@ class ExtensionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final isMobile = MediaQuery.sizeOf(context).width < mobileBreakpoint;
 
-    final String extensionUrl =
-        "https://github.com/danio273/truthlens/releases/latest/download/truthlens-extension.zip";
-
-    return Scaffold(
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 60, horizontal: 24),
-              color: theme.colorScheme.primaryContainer,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Rozszerzenie TruthLens',
-                    style: theme.textTheme.displaySmall?.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Analizuj teksty bezpośrednio w przeglądarce za lokalnego modelu AI oraz chmury',
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Wrap(
-                    spacing: 16,
-                    runSpacing: 8,
-                    children: [
-                      ElevatedButton(
-                        onPressed: () => openUrl(extensionUrl),
-                        child: const Text('Pobierz rozszerzenie (ZIP)'),
-                      ),
-                      OutlinedButton(
-                        onPressed: () => context.go('/'),
-                        child: const Text('Powrót do strony głównej'),
-                      ),
-                    ],
-                  ),
-                ],
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ColoredBox(
+            color: cs.primaryContainer,
+            child: ContentWidth(
+              vertical: isMobile ? 32 : 64,
+              child: TwoColumns(
+                gap: isMobile ? 32 : 56,
+                alignment: CrossAxisAlignment.center,
+                first: _intro(theme, isMobile),
+                second: _features(theme),
               ),
             ),
-            const SizedBox(height: 40),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Jak to działa',
-                    style: theme.textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 16),
-                  StepItem(
-                    number: 1,
-                    text:
-                        'Lokalne AI automatycznie wykrywa i podświetla manipulacje na przeglądanej stronie w czasie rzeczywistym.',
-                  ),
-                  StepItem(
-                    number: 2,
-                    text:
-                        'Zaznacz tekst na dowolnej stronie internetowej i kliknij ikonę rozszerzenia.',
-                  ),
-                  StepItem(
-                    number: 3,
-                    text:
-                        'Zobacz pełną analizę z chmury: wiarygodność źródła, logika, presja emocjonalna oraz struktura manipulacyjna.',
-                  ),
-                  StepItem(
-                    number: 4,
-                    text:
-                        'Ucz się na flashcards lub dziel się analizami w społeczności.',
-                  ),
-                ],
+          ),
+          ContentWidth(
+            vertical: isMobile ? 48 : 80,
+            child: TwoColumns(
+              gap: isMobile ? 48 : 40,
+              first: _guide(
+                theme,
+                title: 'Instalacja z pliku ZIP',
+                lead:
+                    'Rozszerzenie działa w Chrome i innych przeglądarkach opartych na Chromium.',
+                steps: _installSteps,
+              ),
+              second: _guide(
+                theme,
+                title: 'Konfiguracja lokalnego AI',
+                lead:
+                    'Aby wykrywać manipulacje na urządzeniu, włącz obsługę Gemini Nano w Chrome.',
+                steps: _localAiSteps,
               ),
             ),
-            const SizedBox(height: 40),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Instrukcja instalacji rozszerzenia z pliku ZIP',
-                    style: theme.textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 16),
-                  InstructionStep(
-                    number: 1,
-                    text: 'Pobierz plik .zip na swój komputer.',
-                  ),
-                  InstructionStep(
-                    number: 2,
-                    text: 'Rozpakuj plik .zip w wybranej lokalizacji.',
-                  ),
-                  InstructionStep(
-                    number: 3,
-                    text:
-                        'Otwórz Chrome, kliknij trzy kropki > Rozszerzenia > Zarządzaj rozszerzeniami',
-                    shortcutText:
-                        'Alternatywnie: przejdź do chrome://extensions/',
-                  ),
-                  InstructionStep(
-                    number: 4,
-                    text:
-                        'Włącz tryb deweloperski (Developer mode) w prawym górnym rogu.',
-                  ),
-                  InstructionStep(
-                    number: 5,
-                    text:
-                        'Kliknij "Load unpacked" i wskaż folder rozszerzenia, który rozpakowałeś z .zip.',
-                  ),
-                  InstructionStep(
-                    number: 6,
-                    text:
-                        'Rozszerzenie powinno pojawić się w pasku narzędzi przeglądarki.',
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 40),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Konfiguracja lokalnego AI',
-                    style: theme.textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Aby korzystać z automatycznego wykrywania manipulacji na urządzeniu, włącz obsługę Gemini Nano w przeglądarce Chrome:',
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 16),
-                  InstructionStep(
-                    number: 1,
-                    text: 'Otwórz Chrome i przejdź do flag konfiguracji:',
-                    shortcutText: 'chrome://flags',
-                  ),
-                  InstructionStep(
-                    number: 2,
-                    text:
-                        'Wyszukaj "Prompt API for Gemini Nano" i ustaw na Enabled.',
-                  ),
-                  InstructionStep(
-                    number: 3,
-                    text:
-                        'Wyszukaj "Enables optimization guide on device" i ustaw na Enabled BypassPrefRequirement.',
-                  ),
-                  InstructionStep(
-                    number: 4,
-                    text: 'Uruchom ponownie przeglądarkę Chrome.',
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 40),
-            ColoredBox(
-              color: theme.colorScheme.surfaceContainerHigh,
-              child: BottomNavigation(
-                items: [
-                  NavigationItem(route: '/check', label: 'Sprawdź tekst'),
-                  NavigationItem(route: '/educate', label: 'Ucz się'),
-                  NavigationItem(route: '/forum', label: 'Społeczność'),
-                ],
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _intro(ThemeData theme, bool isMobile) {
+    final color = theme.colorScheme.onPrimaryContainer;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Rozszerzenie TruthLens',
+          style: (isMobile
+                  ? theme.textTheme.displaySmall
+                  : theme.textTheme.displayMedium)
+              ?.copyWith(color: color),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Analizuj teksty bezpośrednio w przeglądarce za pomocą lokalnego modelu AI oraz chmury',
+          style: theme.textTheme.titleLarge?.copyWith(color: color),
+        ),
+        const SizedBox(height: 32),
+        FilledButton.icon(
+          icon: const Icon(Icons.download),
+          label: const Text('Pobierz rozszerzenie (ZIP)'),
+          onPressed: () => openUrl(_extensionUrl),
+        ),
+      ],
+    );
+  }
+
+  Widget _features(ThemeData theme) {
+    final cs = theme.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 20,
+        children: [
+          Text('Jak to działa', style: theme.textTheme.headlineSmall),
+          for (final item in _howItWorks)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(item.icon, color: cs.primary),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(item.text, style: theme.textTheme.bodyLarge),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _guide(
+    ThemeData theme, {
+    required String title,
+    required String lead,
+    required List<({String text, String? copyText})> steps,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: theme.textTheme.headlineSmall),
+        const SizedBox(height: 8),
+        Text(
+          lead,
+          style: theme.textTheme.bodyLarge
+              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 20),
+        StepGroup(steps: steps),
+      ],
     );
   }
 }

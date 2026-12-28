@@ -1,21 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:skeletonizer/skeletonizer.dart';
 
 import '../models/check.dart';
 import '../models/source.dart';
-
+import '../theme.dart';
 import '../utils/open_url.dart';
+import '../utils/plural.dart';
+import 'status_icon.dart';
 
 class CheckTile extends StatefulWidget {
   final Check check;
   final bool isFirst;
   final bool isLast;
 
+  final Widget? footer;
+
   const CheckTile({
     super.key,
     required this.check,
     this.isFirst = true,
     this.isLast = true,
+    this.footer,
   });
 
   @override
@@ -27,177 +31,117 @@ class CheckTileState extends State<CheckTile> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final check = widget.check;
+    final sources = check.sources ?? const <Source>[];
 
-    return Container(
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Material(
         color: cs.surfaceContainerLow,
-        borderRadius: _borderRadius,
-      ),
-      margin: EdgeInsets.symmetric(vertical: 2.0),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+        borderRadius:
+            groupRadius(isFirst: widget.isFirst, isLast: widget.isLast),
+        clipBehavior: Clip.antiAlias,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: widget.check.description != null
+              onTap: check.description != null
                   ? () => setState(() => _expanded = !_expanded)
                   : null,
-              child: Row(
-                children: [
-                  _statusIcon(widget.check.status),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.check.title,
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        if (!_expanded)
-                          RichText(
-                            text: TextSpan(
-                              style: DefaultTextStyle.of(context).style,
-                              children: [
-                                TextSpan(text: widget.check.shortDescription),
-                                if (widget.check.sources != null) ...[
-                                  const TextSpan(text: "  "),
-                                  WidgetSpan(
-                                    alignment: PlaceholderAlignment.middle,
-                                    child: Icon(
-                                      Icons.link,
-                                      size: 14,
-                                      color:
-                                          Theme.of(context).colorScheme.primary,
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text:
-                                        " ${widget.check.sources!.length} źródła",
-                                    style: TextStyle(
-                                      color:
-                                          Theme.of(context).colorScheme.primary,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+                child: Row(
+                  children: [
+                    StatusIcon(check.status),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(check.title, style: theme.textTheme.titleMedium),
+                          const SizedBox(height: 2),
+                          Text(
+                            check.shortDescription,
+                            style: theme.textTheme.bodyMedium
+                                ?.copyWith(color: cs.onSurfaceVariant),
                           ),
-                      ],
+                          if (!_expanded && sources.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              sourcesLabel(sources.length),
+                              style: theme.textTheme.labelLarge
+                                  ?.copyWith(color: cs.primary),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
-                  ),
-                  if (widget.check.description != null)
-                    Icon(
-                      _expanded ? Icons.expand_less : Icons.expand_more,
-                      color: cs.onSecondaryContainer,
-                    )
-                ],
+                    if (check.description != null) ...[
+                      const SizedBox(width: 8),
+                      AnimatedRotation(
+                        turns: _expanded ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: Icon(
+                          Icons.expand_more,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
-            if (_expanded) ...[
-              const SizedBox(height: 3),
-              const Divider(),
-              const SizedBox(height: 3),
-              Text(widget.check.description!),
-              if (widget.check.sources != null) ...[
-                Divider(),
-                _sources(widget.check.sources!),
-              ],
-            ],
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: _expanded && check.description != null
+                  ? _details(theme, check.description!, sources)
+                  : const SizedBox(width: double.infinity),
+            ),
+            if (widget.footer != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                child: widget.footer,
+              ),
           ],
         ),
       ),
     );
   }
 
-  BorderRadius get _borderRadius {
-    return BorderRadius.only(
-      topLeft: Radius.circular(widget.isFirst ? 18 : 4),
-      topRight: Radius.circular(widget.isFirst ? 18 : 4),
-      bottomLeft: Radius.circular(widget.isLast ? 18 : 4),
-      bottomRight: Radius.circular(widget.isLast ? 18 : 4),
-    );
-  }
-
-  Widget _statusIcon(CheckStatus status) {
-    final theme = Theme.of(context);
-    final brightness = theme.brightness;
-
-    final outerColor = {
-      Brightness.light: {
-        CheckStatus.verified: Color(0xff95ff7d),
-        CheckStatus.questionable: Color(0xffffdb80),
-        CheckStatus.falseInfo: Color(0xfffcddda),
-        CheckStatus.empty: theme.colorScheme.primary,
-      },
-      Brightness.dark: {
-        CheckStatus.verified: Color(0xff3d7131),
-        CheckStatus.questionable: Color(0xff743700),
-        CheckStatus.falseInfo: Color(0xff8b1f12),
-        CheckStatus.empty: theme.colorScheme.onPrimary,
-      }
-    }[brightness]![status];
-
-    final innerColor = {
-      Brightness.light: {
-        CheckStatus.verified: Color(0xff3d7131),
-        CheckStatus.questionable: Color(0xffb46000),
-        CheckStatus.falseInfo: Color(0xffe43731),
-        CheckStatus.empty: theme.colorScheme.onPrimary,
-      },
-      Brightness.dark: {
-        CheckStatus.verified: Color(0xff7ce265),
-        CheckStatus.questionable: Color(0xfffdba0b),
-        CheckStatus.falseInfo: Color(0xffec9291),
-        CheckStatus.empty: theme.colorScheme.primary,
-      }
-    }[brightness]![status];
-
-    final icon = {
-      CheckStatus.verified: Icons.check,
-      CheckStatus.questionable: Icons.priority_high,
-      CheckStatus.falseInfo: Icons.priority_high,
-      CheckStatus.empty: Icons.question_mark,
-    }[status];
-
-    return Skeleton.replace(
-      replacement: CircleAvatar(radius: 20),
-      child: CircleAvatar(
-        radius: 20,
-        backgroundColor: outerColor,
-        child: CircleAvatar(
-          radius: 10,
-          backgroundColor: innerColor,
-          child: Icon(
-            icon,
-            fontWeight: FontWeight.w900,
-            size: 11,
-            color: outerColor,
+  Widget _details(ThemeData theme, String description, List<Source> sources) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            description,
+            style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
           ),
-        ),
-      ),
-    );
-  }
-
-  Wrap _sources(List<Source> sources) {
-    return Wrap(
-      spacing: 5,
-      runSpacing: 5,
-      children: [
-        for (final source in sources)
-          Tooltip(
-            message: "${_textLimit(source.snippet, 50)} ${source.displayLink}",
-            child: OutlinedButton.icon(
-              icon: Icon(Icons.link),
-              label: Text(_textLimit(source.title, 15)),
-              onPressed: () => openUrl(source.link),
+          if (sources.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final source in sources)
+                  ActionChip(
+                    avatar: const Icon(Icons.link),
+                    label: Text(_textLimit(source.title, 32)),
+                    tooltip:
+                        "${_textLimit(source.snippet, 50)} ${source.displayLink}",
+                    onPressed: () => openUrl(source.link),
+                  ),
+              ],
             ),
-          ),
-      ],
+          ],
+        ],
+      ),
     );
   }
 
