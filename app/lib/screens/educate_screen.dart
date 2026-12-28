@@ -6,8 +6,8 @@ import '../models/flashcard.dart';
 import '../services/mock_flashcards.dart';
 import '../utils/open_url.dart';
 import '../widgets/check_tile.dart';
-import '../widgets/html_embed.dart';
 import '../widgets/page_layout.dart';
+import '../widgets/post_embed.dart';
 import '../widgets/toggle_selector.dart';
 
 enum CardStatus { solve, answer }
@@ -20,7 +20,7 @@ class EducateScreen extends StatefulWidget {
 }
 
 class _EducateScreenState extends State<EducateScreen> {
-  final List<Flashcard> cards = falshcards;
+  final List<Flashcard> cards = flashcards;
   final List<CheckStatus> userAnswers =
       List.filled(criteria.length, CheckStatus.empty);
 
@@ -72,7 +72,6 @@ class _EducateScreenState extends State<EducateScreen> {
 
   Widget _cardColumn() {
     final theme = Theme.of(context);
-    final isLast = currentCardIndex == cards.length - 1;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -94,24 +93,61 @@ class _EducateScreenState extends State<EducateScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        Center(child: TwitterEmbed(url: card.url)),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: PostEmbed(postId: card.postId),
+        ),
         const SizedBox(height: 12),
-        Wrap(
+        _cardButtons(),
+      ],
+    );
+  }
+
+  Widget _cardButtons() {
+    final isLast = currentCardIndex == cards.length - 1;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 440;
+        final padding =
+            compact ? const EdgeInsets.symmetric(horizontal: 12) : null;
+
+        final previous = OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(padding: padding),
+          icon: const Icon(Icons.skip_previous),
+          label: const Text('Poprzedni'),
+          onPressed: currentCardIndex > 0
+              ? () => showCard(currentCardIndex - 1)
+              : null,
+        );
+        final next = FilledButton.tonalIcon(
+          style: FilledButton.styleFrom(padding: padding),
+          icon: const Icon(Icons.skip_next),
+          label: const Text('Następny'),
+          onPressed: isLast ? null : () => showCard(currentCardIndex + 1),
+        );
+
+        if (compact) {
+          return Row(
+            spacing: 8,
+            children: [
+              Expanded(child: previous),
+              Expanded(child: next),
+              IconButton(
+                tooltip: 'Otwórz na X',
+                color: Theme.of(context).colorScheme.primary,
+                icon: const Icon(Icons.open_in_new),
+                onPressed: () => openUrl(card.url),
+              ),
+            ],
+          );
+        }
+
+        return Row(
           spacing: 12,
-          runSpacing: 12,
           children: [
-            OutlinedButton.icon(
-              icon: const Icon(Icons.skip_previous),
-              label: const Text('Poprzedni'),
-              onPressed: currentCardIndex > 0
-                  ? () => showCard(currentCardIndex - 1)
-                  : null,
-            ),
-            FilledButton.tonalIcon(
-              icon: const Icon(Icons.skip_next),
-              label: const Text('Następny'),
-              onPressed: isLast ? null : () => showCard(currentCardIndex + 1),
-            ),
+            previous,
+            next,
             TextButton.icon(
               style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
               icon: const Icon(Icons.open_in_new),
@@ -119,8 +155,8 @@ class _EducateScreenState extends State<EducateScreen> {
               onPressed: () => openUrl(card.url),
             ),
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 

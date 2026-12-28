@@ -1,7 +1,7 @@
 import '../models/flashcard.dart';
 import '../models/check.dart';
 
-final falshcards = <Flashcard>[
+final flashcards = <Flashcard>[
   Flashcard(
       url: "https://twitter.com/Adbodnar/status/1919723460919509381",
       answer: [
