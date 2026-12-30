@@ -3,3 +3,4 @@ uvicorn[standard]~=0.38.0
 python-dotenv~=1.2.1
 google-genai~=1.50.1
 httpx~=0.28.1
+psycopg[binary]>=3.2,<4

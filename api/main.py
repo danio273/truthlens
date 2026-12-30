@@ -1,5 +1,7 @@
 import logging
 
+import barometer
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from errors import FactCheckError
@@ -35,13 +37,28 @@ app.add_middleware(
 )
 def factcheck(req: FactCheckRequest):
     try:
-        return fact_check(req.query)
+        result = fact_check(req.query)
     except FactCheckError as e:
         logger.warning("Fact check failed: %s", e.code)
         raise HTTPException(status_code=e.status_code, detail=e.code)
     except Exception:
         logger.exception("Fact check failed")
         raise HTTPException(status_code=500, detail="internal_error")
+
+    try:
+        barometer.record(result)
+    except Exception:
+        logger.warning("Barometer update failed")
+    return result
+
+
+@app.get("/stats", summary="Zbiorcze wyniki pełnych analiz z ostatnich 7 dni")
+def stats():
+    try:
+        return barometer.weekly()
+    except Exception:
+        raise HTTPException(status_code=503, detail="stats_unavailable") from None
+
 
 @app.get(
     "/health",
