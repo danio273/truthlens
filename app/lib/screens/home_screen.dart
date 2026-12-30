@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../theme.dart';
 import '../utils/open_url.dart';
 import '../widgets/example_analysis.dart';
+import '../widgets/barometer.dart';
 import '../widgets/github_icon.dart';
 import '../widgets/page_layout.dart';
 import '../widgets/page_semantics.dart';
@@ -47,6 +48,8 @@ class HomeScreen extends StatelessWidget {
                 Heading('Funkcje', style: theme.textTheme.headlineMedium),
                 const SizedBox(height: 24),
                 const _FeatureGrid(),
+                SizedBox(height: sectionSpace),
+                const Barometer(),
               ],
             ),
           ),

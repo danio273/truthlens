@@ -112,6 +112,11 @@ class _CheckScreenState extends State<CheckScreen> {
             if (error != null && value.trim() != _checkedText) _reset();
           },
         ),
+        const SizedBox(height: 8),
+        Text(
+          'W statystykach zapisujemy tylko dzienne liczniki pełnych analiz, bez treści tekstów.',
+          style: theme.textTheme.bodySmall,
+        ),
         if (error != null) ...[
           const SizedBox(height: 8),
           Semantics(
